@@ -60,11 +60,26 @@ function card(ev) {
     <div class="price">${esc(price(ev))}${note ? ` <span class="left">${esc(note)}</span>` : ""}</div></div>
     <a class="btn" href="${esc(ev.url)}" target="_blank" rel="noopener">${ev.sold_out ? "Join the waitlist" : "Save a seat"}</a></article>`;
 }
+function eventsLd(list) {
+  if (PREVIEW || !list.length || $("#events-ld")) return;
+  const org = { "@type": "Organization", name: "Montclair Therapy Collective", url: "https://montclairtherapycollective.com/" };
+  const items = list.map(ev => ({
+    "@context": "https://schema.org", "@type": "Event", name: ev.name, startDate: ev.start, endDate: ev.end, url: ev.url,
+    eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    location: { "@type": "Place", name: ev.place || "Montclair, NJ", address: [ev.place, ev.city].filter(Boolean).join(", ") || "Montclair, NJ" },
+    organizer: org,
+    offers: { "@type": "Offer", url: ev.url, priceCurrency: "USD", price: ev.free || !ev.cents ? 0 : ev.cents / 100,
+      availability: ev.sold_out ? "https://schema.org/SoldOut" : "https://schema.org/InStock" },
+  }));
+  const s = document.createElement("script"); s.type = "application/ld+json"; s.id = "events-ld";
+  s.textContent = JSON.stringify(items); document.head.appendChild(s);
+}
 const boxes = $$("[data-events]");
 if (boxes.length) {
   fetch(EVENTS_URL).then(r => { if (!r.ok) throw 0; return r.json(); }).then(all => {
     const now = Date.now();
     all = all.filter(e => new Date(e.end).getTime() > now).sort((a, b) => a.start < b.start ? -1 : 1);
+    eventsLd(all);
     boxes.forEach(b => {
       let list = b.dataset.kind ? all.filter(e => kindOf(e) === b.dataset.kind) : all;
       if (+b.dataset.limit) list = list.slice(0, +b.dataset.limit);
@@ -90,6 +105,8 @@ $$(".kit-form").forEach(f => f.addEventListener("submit", async e => {
     const r = await fetch(`https://app.kit.com/forms/${KIT_FORM_ID}/subscriptions`, { method: "POST", body: data, headers: { Accept: "application/json" } });
     if (!r.ok) throw new Error(r.status);
     const j = await r.json().catch(() => ({}));
+    // Kit answers 200 even when it turns a signup away, so read its status too.
+    if (j && j.status === "failed") throw new Error("kit");
     thank(f);
     // Kit sometimes asks a new subscriber to prove they're a person before it
     // sends the confirmation email. Its own forms do the same redirect.
