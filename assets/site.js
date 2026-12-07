@@ -95,6 +95,17 @@ function thank(f) {
   if (f.id === "bigForm") { $(".fields", f).style.display = "none"; $(".actions", f).style.display = "none"; $(".form-err", f).style.display = "none"; $(".done", f).style.display = "block"; }
   else { toast("You're on the list. Check your inbox to confirm."); f.reset(); }
 }
+// Let Jen know about each new signup, and flag anyone who asked for the Listserv.
+function notifyJen(f) {
+  if (!FORM_URL) return;
+  const v = n => (f.querySelector(`[name="${n}"]`) || {}).value || "";
+  const email = v("email_address").trim();
+  const picked = $$("[data-tag]", f).filter(c => c.checked && c.dataset.tag !== "listserv").map(c => c.parentElement.textContent.trim());
+  const ls = f.querySelector('[data-tag="listserv"]');
+  const body = { form: "signup", name: v("fields[first_name]").trim() || email.split("@")[0], email,
+    role: v("fields[role]"), interests: picked.join(", "), listserv: ls ? (ls.checked ? "Yes" : "No") : "" };
+  fetch(FORM_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
+}
 $$(".kit-form").forEach(f => f.addEventListener("submit", async e => {
   e.preventDefault();
   if (!kitReady) { thank(f); return; }
@@ -108,6 +119,7 @@ $$(".kit-form").forEach(f => f.addEventListener("submit", async e => {
     // Kit answers 200 even when it turns a signup away, so read its status too.
     if (j && j.status === "failed") throw new Error("kit");
     thank(f);
+    notifyJen(f);
     // Kit sometimes asks a new subscriber to prove they're a person before it
     // sends the confirmation email. Its own forms do the same redirect.
     if (j && j.status === "quarantined" && j.url) setTimeout(() => location.assign(j.url), 900);

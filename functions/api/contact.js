@@ -68,6 +68,16 @@ const FORMS = {
     thanks: (d) => `You're on the early list, ${d.first}.`,
     body: 'Jen will be in touch when directory listings open. In the meantime, come to an event and say hello.',
   },
+  signup: {
+    label: 'Email list signup',
+    subject: (d) => d.listserv === 'Yes' ? `Listserv request: ${d.name} (${d.email})` : `New list signup: ${d.name}`,
+    rows: [['email', 'Email'], ['role', "They're a"], ['interests', 'Wants to hear about'], ['listserv', 'Add to the Listserv']],
+    long: [],
+    note: (d) => d.listserv === 'Yes'
+      ? 'They asked to join the MTC Listserv. Add their email in Google Groups: open the group, then Members, then Add members.'
+      : 'They are on the Kit list once they confirm the email Kit sends them.',
+    autoReply: false,
+  },
   present: {
     label: 'Present a workshop form',
     subject: (d) => `Workshop proposal from ${d.name}: ${d.title || '(untitled)'}`,
@@ -78,7 +88,7 @@ const FORMS = {
   },
 };
 
-const FIELDS = ['topic', 'message', 'credentials', 'practice', 'town', 'website', 'specialties', 'taking', 'format', 'notes', 'title', 'summary', 'objectives', 'timing'];
+const FIELDS = ['role', 'interests', 'listserv', 'topic', 'message', 'credentials', 'practice', 'town', 'website', 'specialties', 'taking', 'format', 'notes', 'title', 'summary', 'objectives', 'timing'];
 
 function notifyHtml(d, spec) {
   const row = (label, value, last) =>
@@ -100,6 +110,7 @@ function notifyHtml(d, spec) {
       <p style="margin:0 0 26px;font-size:15px;color:${C.mid}">${spec.label} on ${ORG.site}, ${esc(d.when)}</p>
       <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="font-size:16px;line-height:1.45">${rows}</table>
       ${longs}
+      ${spec.note ? `<p style="margin:24px 0 0;font-size:15px;line-height:1.5;color:${C.ink}">${esc(spec.note(d))}</p>` : ''}
       <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:30px"><tr><td style="background:${C.teal};border-radius:4px"><a href="mailto:${esc(d.email)}?subject=Re:%20${encodeURIComponent(ORG.name)}" style="display:inline-block;padding:13px 20px;color:#FFFFFF;font-weight:600;font-size:15px;text-decoration:none">Reply to ${esc(d.first)}</a></td></tr></table>`;
   return shell(inner, 'This came through a form on the MTC website. Hitting reply goes straight back to the sender.');
 }
@@ -108,6 +119,7 @@ function notifyText(d, spec) {
   const lines = [spec.subject(d), '', `${spec.label} on ${ORG.site}, ${d.when}`, '', `Name: ${d.name}`];
   for (const [k, l] of spec.rows) lines.push(`${l}: ${d[k] || 'Not given'}`);
   for (const [k, l] of spec.long) lines.push('', l + ':', d[k] || '(Not given)');
+  if (spec.note) lines.push('', spec.note(d));
   return lines.join('\n');
 }
 
@@ -188,7 +200,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   }
 
   // The visitor's confirmation is a courtesy; a failure never blocks the inquiry.
-  if (!health) {
+  if (!health && spec.autoReply !== false) {
     const later = typeof waitUntil === 'function' ? waitUntil : (p) => p;
     later(
       send(env, {

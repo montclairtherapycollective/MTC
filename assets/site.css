@@ -118,8 +118,8 @@ nav .btn{padding:11px 20px}
 .wel-grid{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
 .wel-grid p{color:var(--ink-2);margin:0 0 16px}
 .wel-grid .solo{font-family:var(--serif);font-size:22px;color:var(--pine);margin-top:22px}
-.wel-pol{max-width:420px;margin:0 auto;transform:rotate(-2deg)}
-.wel-pol img{aspect-ratio:4/4.6;object-position:30% 40%}
+.wel-pol{max-width:520px;margin:0 auto;transform:rotate(-2deg)}
+.wel-pol img{aspect-ratio:auto;height:auto}
 .welcome .spark{right:6%;bottom:40px}
 
 /* ways */
@@ -362,6 +362,23 @@ footer{background:var(--pine);color:#E2F2ED;padding:72px 0 34px}
   .faq summary{font-size:19px}
   .ft{grid-template-columns:1fr}
   .marquee{font-size:13px}
+}
+
+/* About: event photo gallery with Jen in the middle */
+.gallery{background:var(--mint);padding:6px 0}
+.gal{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;max-width:1180px;padding:0}
+.gal>img,.gal-jen img{width:100%;height:100%;object-fit:cover;display:block}
+.gal>img{aspect-ratio:4/3}
+.gal-jen{margin:0;grid-column:2;grid-row:1/3}
+.gal-jen img{object-position:50% 35%}
+.gal>img:nth-child(1){grid-column:1;grid-row:1}.gal>img:nth-child(2){grid-column:1;grid-row:2}
+.gal>img:nth-child(4){grid-column:3;grid-row:1}.gal>img:nth-child(5){grid-column:3;grid-row:2}
+@media (max-width:720px){
+  .gal{grid-template-columns:1fr 1fr}
+  .gal-jen{grid-column:1/3;grid-row:1}
+  .gal-jen img{aspect-ratio:4/5}
+  .gal>img:nth-child(1){grid-column:1;grid-row:2}.gal>img:nth-child(2){grid-column:2;grid-row:2}
+  .gal>img:nth-child(4){grid-column:1;grid-row:3}.gal>img:nth-child(5){grid-column:2;grid-row:3}
 }
 
 
